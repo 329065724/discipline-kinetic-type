@@ -28,7 +28,7 @@ const Timeline: React.FC = () => {
 			<WipeIn f={f} start={628}>
 				<S7 f={f} />
 			</WipeIn>
-			<WipeIn f={f} start={700}>
+			<WipeIn f={f} start={701} dur={9}>
 				<S8 f={f} />
 			</WipeIn>
 			<S9 f={f} />

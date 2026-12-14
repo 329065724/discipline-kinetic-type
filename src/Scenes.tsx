@@ -10,14 +10,14 @@ export const CONTENT = {
 	bigNumSub: 'Expectation',
 	percent: '35%',
 	calendarBrand: 'Calendar',
-	years: [2019, 2020, 2021, 2022, 2023, 2024],
+	years: [2018, 2019, 2020, 2021, 2022, 2023, 2024],
 	pills: ['Same Habits', 'Same Emotions', 'same lack\nof structure'],
 	changesTop: 'Everything',
 	changesBig: 'Changes',
 	chartLabels: ['Invested', 'Withdrawn'],
 	tasks: ['Task 1', 'Task 2', 'Task 3', 'Task 4', 'Task 5'],
 	yearText: '1 YEAR',
-	beatLines: ['can rewrite', 'entire', 'future', 'in this game'],
+	beatLines: ['can rewrite', 'your', 'entire', 'future', 'in this game'],
 	shareTop: 'Share',
 	shareSub: 'this post',
 };
@@ -49,10 +49,10 @@ export const Background: React.FC<{f: number}> = ({f}) => {
 };
 
 // 入场擦拭转场：新场景按 -45° 对角线从右下揭示（空间分割，非整帧淡化），灰条带沿边界扫过
-export const WipeIn: React.FC<{f: number; start: number; children?: React.ReactNode}> = ({f, start, children}) => {
-	const p = ramp(f, start, start + 13);
+export const WipeIn: React.FC<{f: number; start: number; dur?: number; children?: React.ReactNode}> = ({f, start, dur = 13, children}) => {
+	const p = ramp(f, start, start + dur);
 	if (p <= 0) return null;
-	const eo = 1 - Math.pow(1 - p, 1.6);
+	const eo = p * p * (3 - 2 * p);
 	const k = lerp(2200, -700, eo); // 边界线 x+y=k
 	const clip =
 		p >= 1
@@ -92,26 +92,27 @@ export const WipeIn: React.FC<{f: number; start: number; children?: React.ReactN
 // S1 0–152：斜线+端点球（相机推近左移）+ 碎波漂移 + 40.256 下沉 + 35%
 export const S1: React.FC<{f: number}> = ({f}) => {
 	if (f >= SC.s1[1]) return null;
-	const s = 1 + 0.5 * easeInOut(ramp(f, 0, 150));
-	const Tx = -245 * ramp(f, 30, 95);
-	const Ty = -116 * ramp(f, 30, 95);
-	const heroFade = 1 - ramp(f, 100, 114);
-	const heroDrift = ramp(f, 95, 115);
-	const numK = Math.min(f, 30);
-	const numLeft = 55 + 0.7 * numK - 5.5 * Math.max(0, f - 30);
-	const numTop = 1145 - 0.8 * numK + 1.4 * Math.max(0, f - 30);
-	const numOp = ramp(f, 0, 12) * (1 - ramp(f, 92, 118));
-	const waveAmp = lerp(38, 30, ramp(f, 30, 100));
-	const waveY = lerp(700, 635, ramp(f, 30, 100));
+	// 相机缓推；各元素按 ref 实测关键帧绝对定位（720x1280）
+	const zoom2 = 1 + 0.64 * ramp(f, 0, 125);
+	const lblDissolve = ramp(f, 75, 125);
+	const ballX = interpolate(f, [0, 30, 60, 100], [207, 339, 327, 240], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const ballY = interpolate(f, [0, 30, 60, 100], [674, 500, 410, 180], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const rodRad = (lerp(47, 38.5, ramp(f, 0, 60)) * Math.PI) / 180;
+	const rodLen = 254 * zoom2;
+	const heroFade = 1 - ramp(f, 96, 110);
+	const numLeft = 94 - 4.2 * f;
+	const numTop = 1062 + 2.05 * f;
+	const numOp = ramp(f, 0, 12) * (1 - ramp(f, 95, 112));
+	const waveAmp = 41;
+	const waveY = interpolate(f, [0, 60, 150], [794, 689, 675], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 	const waveTx = 420 - 7.5 * (f - 12);
-	const waveOp = ramp(f, 12, 26);
-	const lblX = interpolate(
-		f,
-		[62, 76, 88, 96, 112, 132, 148],
-		[900, 620, 480, 345, 160, 60, -140],
-		{extrapolateLeft: 'clamp', extrapolateRight: 'clamp'},
-	);
-	const lblOp = ramp(f, 62, 72) * (1 - ramp(f, 126, 148));
+	const waveOp = ramp(f, 6, 22);
+	const waveDraw = ramp(f, 2, 26);
+	const lblX = interpolate(f, [60, 70, 105, 150], [690, 454, 274, 72], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const lblY = interpolate(f, [60, 150], [592, 640], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const lblOp = ramp(f, 56, 66) * (1 - ramp(f, 145, 155));
+	const heroX = interpolate(f, [0, 60, 125], [79, 120, 150], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const heroY = interpolate(f, [0, 60, 125], [541, 251, -80], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
 	return (
 		<div style={{...A(), inset: 0}}>
 			{/* 相机组：线条 + 端点球 + 标签 */}
@@ -120,27 +121,27 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 					...A(),
 					inset: 0,
 					opacity: heroFade,
-					transform: `translate(${-60 * heroDrift}px, ${-50 * heroDrift}px)`,
+					transform: 'none',
 				}}
 			>
 				<div
 					style={{
 						...A(),
 						inset: 0,
-						transform: `translate(${Tx}px, ${Ty}px) scale(${s})`,
-						transformOrigin: '360px 640px',
+						transform: 'none',
+						transformOrigin: '250px 640px',
 					}}
 				>
 					<svg viewBox={`0 0 ${W} ${H}`} style={A()}>
-						<line x1={0} y1={800} x2={345} y2={490} stroke={C.ink} strokeWidth={10} strokeLinecap="round" />
+						<line x1={ballX} y1={ballY} x2={ballX - rodLen * Math.cos(rodRad)} y2={ballY + rodLen * Math.sin(rodRad)} stroke={C.ink} strokeWidth={10 * zoom2} strokeLinecap="round" />
 					</svg>
 					<div
 						style={{
 							...A(),
-							left: 323,
-							top: 468,
-							width: 44,
-							height: 44,
+							left: ballX - 26,
+							top: ballY - 26,
+							width: 52,
+							height: 52,
 							borderRadius: '50%',
 							background: 'linear-gradient(100deg, rgba(232,238,248,0.95) 0%, rgba(120,146,196,0.85) 12%, #16295A 30%, #0A1638 60%, #060D20 100%)',
 						}}
@@ -148,15 +149,16 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 					<div
 						style={{
 							...A(),
-							left: 195,
-							top: 378,
+							left: heroX,
+							top: heroY,
 							fontFamily: SANS,
 							fontWeight: 800,
-							fontSize: 44,
+							fontSize: 43 * zoom2,
 							letterSpacing: -1,
 							color: C.ink,
 							whiteSpace: 'nowrap',
-							transform: 'rotate(-4deg)',
+							transform: 'rotate(-6deg)',
+							clipPath: `inset(-30% -10% -30% ${(100 * lblDissolve).toFixed(1)}%)`,
 							transformOrigin: '0 100%',
 						}}
 					>
@@ -171,16 +173,19 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 						d={Array.from({length: 136}, (_, i) => {
 							const x = -200 + i * 14;
 							const y =
-								waveY +
+								waveY - 0.055 * (x - 360) +
 								waveAmp *
-									(0.55 * Math.sin((x / 210) * Math.PI * 2) +
-										0.18 * Math.sin((x / 97) * Math.PI * 2 + 1.3) +
-										0.08 * Math.sin((x / 53) * Math.PI * 2 + 4.1));
+									(0.55 * Math.sin((x / 260) * Math.PI * 2) +
+										0.25 * Math.sin((x / 150) * Math.PI * 2 + 1.3) +
+										0.12 * Math.sin((x / 95) * Math.PI * 2 + 4.1));
 							return `${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`;
 						}).join(' ')}
 						fill="none"
 						stroke="rgba(255,255,255,0.75)"
-						strokeWidth={3.5}
+						strokeWidth={5}
+							pathLength={1}
+							strokeDasharray={1}
+							strokeDashoffset={1 - waveDraw}
 						strokeLinecap="round"
 					/>
 				</g>
@@ -189,10 +194,10 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 				style={{
 					...A(),
 					left: lblX,
-					top: 562,
+					top: lblY,
 					fontFamily: SANS,
 					fontWeight: 700,
-					fontSize: 38,
+					fontSize: 50,
 					color: C.white,
 					whiteSpace: 'nowrap',
 					opacity: lblOp,
@@ -237,13 +242,13 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 			<div
 				style={{
 					...A(),
-					left: 440,
-					top: 1102,
+					left: 396,
+					top: 1042,
 					fontFamily: SANS,
 					fontWeight: 700,
 					fontSize: 55,
 					color: C.white,
-					opacity: 0.18 * ramp(f, 98, 112) * (1 - ramp(f, 140, 152)),
+					opacity: 0.22 * ramp(f, 105, 118) * (1 - ramp(f, 145, 155)),
 				}}
 			>
 				{CONTENT.percent}
@@ -253,17 +258,17 @@ export const S1: React.FC<{f: number}> = ({f}) => {
 };
 
 // S2 146–252：日历卡 335x320@(183,475)，翻年点 f170/181/193/204/212（白页快落卡头→左上飞离），f228 折叠退场
-const CAL_FLIPS = [170, 181, 193, 204, 212];
+const CAL_FLIPS = [159, 168, 183, 193, 203, 213];
 
 export const S2: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s2[0] || f >= SC.s2[1]) return null;
-	const enter = spring({frame: Math.max(0, f - 146), fps: 30, config: {damping: 15, stiffness: 110}});
+	const enter = spring({frame: Math.max(0, f - 150), fps: 30, config: {damping: 15, stiffness: 110}});
 	let idx = 0;
 	for (let i = 0; i < CAL_FLIPS.length; i++) {
 		if (f >= CAL_FLIPS[i]) idx = i + 1;
 	}
-	const fold = ramp(f, 226, 246);
-	const out = 1 - ramp(f, 240, 252);
+	const fold = ramp(f, 226, 232);
+	const out = 1 - ramp(f, 254, 259);
 	const push = easeOut(ramp(f, 158, 192));
 	const s = 1 + 0.15 * push;
 	const Tx = -38 * push;
@@ -279,16 +284,16 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 		>
 			{/* 翻页白页：从左上角落下盖住卡头，翻年瞬间向左上飞离（rotateX 展平/张开） */}
 			{CAL_FLIPS.map((t) => {
-				const a = f - (t - 7);
-				if (a < 0 || a > 11) return null;
+				const a = f - (t - 3);
+				if (a < 0 || a > 14) return null;
 				const fall = Math.min(1, a / 4);
-				const exit = Math.max(0, Math.min(1, (a - 4.5) / 4));
-				const x = lerp(-60, 150, easeOut(fall)) - 190 * easeOut(exit);
-				const y = lerp(-40, 250, easeOut(fall)) - 310 * easeOut(exit);
-				const rot = lerp(-30, -7, easeOut(fall)) - 21 * easeOut(exit);
-				const rx = lerp(50, 74, easeOut(fall)) - 54 * easeOut(exit);
-				const sc = lerp(0.9, 1, easeOut(fall));
-				const op = 1 - ramp(f, t + 3.5, t + 5);
+				const exit = Math.max(0, Math.min(1, (a - 5) / 6));
+				const x = lerp(196, 120, Math.min(1, a / 5)) - 26 * easeOut(exit);
+				const y = lerp(492, 400, Math.min(1, a / 5)) - 40 * easeOut(exit);
+				const rot = lerp(-5, -20, Math.min(1, a / 8)) - 5 * easeOut(exit);
+				const rx = lerp(48, 20, Math.min(1, a / 8));
+				const sc = lerp(0.86, 1.02, Math.min(1, a / 9));
+				const op = 1 - ramp(f, t + 8, t + 11);
 				if (op <= 0) return null;
 				return (
 					<div
@@ -297,15 +302,16 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 							...A(),
 							left: x,
 							top: y,
-							width: 380,
-							height: 290,
+							width: 340,
+							height: 250,
 							borderRadius: 10,
 							background: 'linear-gradient(180deg, #FAFCFF 0%, #E9EFF8 72%, #DDE6F2 88%)',
 							border: '1px solid rgba(130,150,180,0.5)',
+							borderBottom: '16px solid #66789E',
 							transform: `perspective(1000px) rotate(${rot}deg) rotateX(${rx}deg) scale(${sc})`,
 							transformOrigin: '50% 100%',
 							opacity: op,
-							filter: `blur(${lerp(2.5, 0.8, easeOut(fall)) + 2.2 * easeOut(exit)}px)`,
+							filter: `blur(${1.2 + 4.5 * easeOut(exit)}px)`,
 							boxShadow: '0 14px 24px rgba(10,20,60,0.18)',
 							paddingTop: 32,
 							paddingLeft: 46,
@@ -321,30 +327,23 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 			<div
 				style={{
 					...A(),
-					left: 183,
-					top: 475,
-					width: 335,
-					height: 320,
-					transform: `scale(${lerp(1.5, 1, enter)}) perspective(1200px) rotateY(-7deg) rotateX(3deg) rotate(-2.5deg) scaleY(${1 - 0.7 * fold}) translateY(${36 * fold}px)`,
+					left: 192,
+					top: 473,
+					width: 349,
+					height: 324,
+					transform: `scale(${lerp(1.5, 1, enter)}) perspective(1200px) rotateY(-7deg) rotateX(3deg) rotate(-2.5deg)`,
 					opacity: enter * out,
-					filter: `blur(${lerp(10, 0, enter) + 6 * fold}px)`,
+					filter: `blur(${lerp(10, 0, enter)}px)`,
 				}}
 			>
-				{/* 右倾深色叠页（仅折叠段可见） */}
-				{fold > 0 && (
-					<>
-						<div style={{...A(), left: 10, top: 6, width: 330, height: 315, background: '#16244E', borderRadius: 12, transform: 'rotate(7deg)', opacity: 0.95 * fold}} />
-						<div style={{...A(), left: 18, top: 12, width: 330, height: 315, background: '#0E1A3C', borderRadius: 12, transform: 'rotate(13deg)', opacity: 0.9 * fold}} />
-					</>
-				)}
 				{/* 蓝色装订环 */}
-				<div style={{...A(), left: 28, top: -10, width: 12, height: 26, borderRadius: 6, border: '4px solid #2E4066'}} />
-				<div style={{...A(), left: 272, top: -10, width: 12, height: 26, borderRadius: 6, border: '4px solid #2E4066'}} />
+				<div style={{...A(), left: 28, top: -10, width: 12, height: 26, borderRadius: 6, border: '4px solid #2E4066', opacity: 1 - ramp(f, 228, 234)}} />
+				<div style={{...A(), left: 272, top: -10, width: 12, height: 26, borderRadius: 6, border: '4px solid #2E4066', opacity: 1 - ramp(f, 228, 234)}} />
 				{/* 卡体 */}
-				<div style={{...A(), inset: 0, borderRadius: 14, overflow: 'hidden', boxShadow: '0 34px 70px rgba(12,26,70,0.45)'}}>
+				<div style={{...A(), inset: 0, borderRadius: 14, overflow: 'hidden', opacity: 1 - ramp(f, 228, 234), boxShadow: '0 34px 70px rgba(12,26,70,0.45)'}}>
 					<div
 						style={{
-							height: 66,
+							height: 52,
 							background: 'linear-gradient(180deg, #F4F7FC 0%, #D9E3F4 70%, #C3D2EC 100%)',
 							display: 'flex',
 							alignItems: 'center',
@@ -360,14 +359,14 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 					</div>
 					<div
 						style={{
-							height: 254,
+							height: 272,
 							display: 'flex',
 							alignItems: 'center',
 							justifyContent: 'center',
 							background: 'linear-gradient(180deg, #0C1533, #05070F)',
 							fontFamily: SANS,
 							fontWeight: 800,
-							fontSize: 104,
+							fontSize: 100,
 							letterSpacing: -3,
 							color: C.white,
 							opacity: 1 - ramp(f, 226, 232),
@@ -377,20 +376,52 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 					</div>
 				</div>
 			</div>
+			{/* 折叠帐篷（帧坐标实测：后页(173,530)(450,512)(450,645)(173,653)，前页(173,653)(450,645)(507,758)(228,825)，左翻边(140,528)-(140,831)） */}
+			{fold > 0 && (
+				<svg
+					viewBox={`0 0 ${W} ${H}`}
+					style={{
+						...A(),
+						opacity: fold * (1 - ramp(f, 251, 256)),
+						transform: `translateY(${-42 * ramp(f, 251, 256)}px) rotate(${-5 * ramp(f, 251, 256)}deg)`,
+						transformOrigin: '360px 700px',
+					}}
+				>
+					<defs>
+						<linearGradient id="tentBack" x1="0" y1="0" x2="0.3" y2="1">
+							<stop offset="0%" stopColor="#101A33" />
+							<stop offset="100%" stopColor="#0A1124" />
+						</linearGradient>
+						<linearGradient id="tentFront" x1="0.1" y1="0" x2="0.9" y2="1">
+							<stop offset="0%" stopColor="#1B2A4C" />
+							<stop offset="55%" stopColor="#15223E" />
+							<stop offset="100%" stopColor="#0E1930" />
+						</linearGradient>
+					</defs>
+					<ellipse cx={330} cy={868} rx={185} ry={18} fill="rgba(24,40,80,0.16)" />
+					<polygon points="140,528 173,530 173,653 228,825 173,833 140,831" fill="#0A1124" />
+					<polygon points="173,530 450,512 450,645 173,653" fill="url(#tentBack)" />
+					<polygon points="173,653 450,645 507,758 228,825" fill="url(#tentFront)" />
+					<polygon points="228,825 507,758 505,768 228,835" fill="#2B3D68" />
+					<line x1={173} y1={653} x2={450} y2={645} stroke="rgba(120,150,210,0.35)" strokeWidth={2} />
+					<rect x={253} y={495} width={9} height={35} rx={4} fill="#24365E" />
+					<rect x={460} y={502} width={9} height={33} rx={4} fill="#EAF0F8" />
+				</svg>
+			)}
 			{/* 折叠时飞出的白页 */}
 			{f >= 230 && f < 252 && (
 				<div
 					style={{
 						...A(),
-						left: lerp(183, 40, ramp(f, 230, 248)),
-						top: lerp(300, -140, ramp(f, 230, 248)),
+						left: lerp(260, -60, ramp(f, 228, 248)),
+						top: lerp(230, -220, ramp(f, 228, 248)),
 						width: 340,
-						height: 290,
+						height: 250,
 						borderRadius: 12,
 						background: 'linear-gradient(180deg, #F8FAFE 0%, #E6EDF8 76%, #A9BBD4 100%)',
 						border: '1px solid rgba(120,140,170,0.5)',
-						transform: `rotate(${lerp(-4, -20, ramp(f, 230, 248))}deg)`,
-						opacity: ramp(f, 230, 236) * (1 - ramp(f, 244, 250)),
+						transform: `rotate(${lerp(-10, -26, ramp(f, 228, 250))}deg)`,
+						opacity: ramp(f, 228, 234) * (1 - ramp(f, 244, 251)),
 						filter: 'blur(2.5px)',
 						paddingTop: 30,
 						paddingLeft: 40,
@@ -406,29 +437,28 @@ export const S2: React.FC<{f: number}> = ({f}) => {
 	);
 };
 
-// S3 248–376：三黑卡右滑入（f250/266/282），f300-368 相机推近 1→1.22
+// S3 248–376：三黑卡错峰滑入（250/254/258，卡3从右入），f290-368 相机推近 1→1.16
 export const S3: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s3[0] || f >= SC.s3[1]) return null;
-	const push = 1 + 0.22 * easeInOut(ramp(f, 300, 368));
-	const exit = ramp(f, 364, 376);
+	const push = 1 + 0.16 * easeInOut(ramp(f, 290, 368));
+	const exit = Math.pow(ramp(f, 364, 370), 2);
 	const items = [
-		{f0: 250, left: 128, top: 425, w: 442, h: 170, size: 40, rot: 4},
-		{f0: 266, left: 95, top: 620, w: 505, h: 195, size: 44, rot: 3},
-		{f0: 282, left: 38, top: 900, w: 625, h: 220, size: 44, rot: 3.5},
+		{f0: 267, dur: 8, from: 620, left: 132, top: 438, w: 405, h: 180, size: 42, rot: 12.5},
+		{f0: 285, dur: 10, from: -700, left: 91, top: 606, w: 485, h: 160, size: 46, rot: 9.7},
+		{f0: 287, dur: 10, from: 760, left: 57, top: 894, w: 615, h: 244, size: 52, rot: 2.7},
 	];
 	return (
 		<div
 			style={{
 				...A(),
 				inset: 0,
-				transform: `scale(${push}) translate(${-40 * exit}px, ${-30 * exit}px)`,
+				transform: `scale(${push})`,
 				transformOrigin: '360px 640px',
 				opacity: 1 - exit,
-				filter: `blur(${8 * exit}px)`,
 			}}
 		>
 			{items.map((it, i) => {
-				const p = easeOut(ramp(f, it.f0, it.f0 + 12));
+				const p = easeOut(ramp(f, it.f0, it.f0 + it.dur));
 				return (
 					<div
 						key={i}
@@ -438,16 +468,17 @@ export const S3: React.FC<{f: number}> = ({f}) => {
 							top: it.top,
 							width: it.w,
 							height: it.h,
-							background: 'linear-gradient(100deg, #05060F 0%, #05060F 55%, #1B2470 80%, #5560D6 96%)',
+							background: 'linear-gradient(100deg, #0A1226 0%, #0A1226 55%, #17244E 80%, #2C3F80 96%)',
 							borderRadius: 26,
-							transform: `translate(${(1 - p) * 420}px, ${(1 - p) * 40}px) rotate(${it.rot}deg)`,
-							opacity: p,
-							filter: p < 1 ? `blur(${14 * (1 - p)}px)` : undefined,
+							transform: `translate(${(1 - p) * it.from}px, ${(1 - p) * 24}px) perspective(1400px) rotateY(-6deg) rotate(${it.rot}deg)`,
+							opacity: Math.min(1, p * 2.5),
+							filter: p < 1 ? `blur(${6 * (1 - p)}px)` : undefined,
 							boxShadow: '0 30px 60px rgba(4,10,34,0.4)',
 							display: 'flex',
 							alignItems: 'center',
-							justifyContent: 'center',
-							textAlign: 'center',
+							justifyContent: 'flex-start',
+							paddingLeft: it.w * 0.28,
+							textAlign: 'left',
 							color: C.white,
 							fontFamily: SANS,
 							fontWeight: 700,
@@ -465,27 +496,58 @@ export const S3: React.FC<{f: number}> = ({f}) => {
 };
 
 // S4 368–540：星球（SVG 椭圆，顶缘 660）+ 金属笔尖下探 + 黑珠贴球面变白珠
-const TIP_STOPS_F = [368, 376, 400, 415, 430, 460, 490, 528];
-const TIP_STOPS_Y = [-80, 440, 480, 560, 635, 780, 855, 808];
+const TIP_STOPS_F = [368, 384, 392, 412, 432, 456, 480, 504, 528, 540];
+const TIP_STOPS_Y = [400, 450, 470, 535, 655, 775, 819, 840, 865, 875];
 
 export const S4: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s4[0] || f >= SC.s4[1]) return null;
-	const rise = 1 - easeOut(ramp(f, 368, 380));
-	const domeTop = lerp(900, 685, 1 - rise);
+	const rise = 1 - easeOut(ramp(f, 365, 370));
+	const domeTop = lerp(1150, 655, 1 - rise);
 	const tipY = interpolate(f, TIP_STOPS_F, TIP_STOPS_Y, {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-	const w = Math.min(320, 290 + 0.5 * Math.max(0, f - 400));
+	const penW = (d: number) => interpolate(d, [0, 80, 185, 255, 535, 900], [0, 120, 210, 235, 295, 312], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
+	const ptsL: string[] = [];
+	const ptsR: string[] = [];
+	for (let y = -220; y <= tipY; y += 20) {
+		const half = penW(tipY - y) / 2;
+		ptsL.push(`${(360 - half).toFixed(1)},${y.toFixed(1)}`);
+		ptsR.push(`${(360 + half).toFixed(1)},${y.toFixed(1)}`);
+	}
+	const penPath = `M ${ptsL.join(' L ')} L ${ptsR.reverse().join(' L ')} Z`;
 	const penOp = ramp(f, 369, 374);
-	const darkBall = 1 - ramp(f, 444, 452);
-	const pearlP = ramp(f, 446, 454);
-	const ballY = Math.min(tipY + 50, 662);
-	const pearlY = interpolate(f, [448, 460, 490, 528], [672, 830, 885, 878], {extrapolateLeft: 'clamp', extrapolateRight: 'clamp'});
-	const fade = 1 - ramp(f, 529, 535);
+	const darkBall = 1 - ramp(f, 442, 458);
+	const pearlP = ramp(f, 442, 458);
+	const ballY = tipY + 35;
+	const pearlY = tipY + 35;
+	const ballR = lerp(21, 26, ramp(f, 480, 528));
+	const whipT = ramp(f, 528, 531);
+	const whipY = -100 * whipT * whipT;
+	const whipRot = -6 * whipT;
+	const fade = 1 - ramp(f, 531, 533.5);
 	const streaks = ramp(f, 364, 372) * (1 - ramp(f, 372, 382));
-	const xL = 360 - w / 2;
-	const xR = 360 + w / 2;
 	const dTop = domeTop;
 	return (
-		<div style={{...A(), inset: 0, opacity: fade}}>
+		<div style={{...A(), inset: 0, opacity: Math.pow(ramp(f, 364, 370), 2)}}>
+			{/* 甩出残影条带（屏幕固定，f527-537） */}
+			{whipT > 0 && (
+				<div style={{...A(), inset: 0, opacity: 0.8 * (1 - ramp(f, 528, 533))}}>
+					{[0, 1, 2, 3, 4].map((k) => (
+						<div
+							key={k}
+							style={{
+								...A(),
+								left: 236 + k * 28,
+								top: -120 + k * 52,
+								width: 118,
+								height: 430,
+								background: `rgba(46,82,152,${0.5 - k * 0.08})`,
+								transform: 'rotate(-18deg)',
+								filter: 'blur(3px)',
+							}}
+						/>
+					))}
+				</div>
+			)}
+			<div style={{...A(), inset: 0, opacity: fade, transform: `translateY(${whipY}px) rotate(${whipRot}deg)`, transformOrigin: '360px 900px', filter: `blur(${6 * whipT}px)`}}>
 			{/* S3 退场斜向拖影 */}
 			{streaks > 0 && (
 				<div style={{...A(), inset: 0, overflow: 'hidden', opacity: streaks}}>
@@ -530,12 +592,12 @@ export const S4: React.FC<{f: number}> = ({f}) => {
 						<rect x={0} y={dTop - 8} width={720} height={50} />
 					</clipPath>
 				</defs>
-				<ellipse cx={360} cy={dTop + 1730} rx={1580} ry={1730} fill="url(#domeG)" />
+				<ellipse cx={360} cy={dTop + 680} rx={680} ry={680} fill="url(#domeG)" />
 				<ellipse
 					cx={360}
-					cy={dTop + 1730}
-					rx={1580}
-					ry={1730}
+					cy={dTop + 680}
+					rx={680}
+					ry={680}
 					fill="none"
 					stroke="rgba(110,150,225,0.3)"
 					strokeWidth={12}
@@ -555,22 +617,13 @@ export const S4: React.FC<{f: number}> = ({f}) => {
 						<stop offset="100%" stopColor="#0A1738" />
 					</linearGradient>
 				</defs>
-				<path
-					d={`M ${xL},${tipY - 1300} C ${xL},${tipY - 700} ${xL + 10},${tipY - 320} 360,${tipY} C ${xR - 10},${tipY - 320} ${xR},${tipY - 700} ${xR},${tipY - 1300} Z`}
-					fill="url(#penBody)"
-				/>
-				<path
-					d={`M 300,${tipY - 1300} C 296,${tipY - 700} 322,${tipY - 320} 360,${tipY} C 330,${tipY - 330} 366,${tipY - 700} 380,${tipY - 1300} Z`}
-					fill="#7FA0E0"
-					opacity={0.9}
-				/>
-				<line x1={322} y1={tipY - 150} x2={360} y2={tipY} stroke="rgba(255,255,255,0.55)" strokeWidth={1.8} />
-				<line x1={397} y1={tipY - 150} x2={360} y2={tipY} stroke="rgba(255,255,255,0.55)" strokeWidth={1.8} />
-				{darkBall > 0 && <circle cx={360} cy={ballY} r={20} fill="url(#inkBallG)" opacity={darkBall} />}
-				{pearlP > 0 && (
-					<circle cx={360} cy={pearlY} r={27 * pearlP} fill="url(#pearlG)" opacity={pearlP} />
-				)}
+				<path d={penPath} fill="url(#penBody)" />
+				<line x1={322} y1={tipY - 195} x2={360} y2={tipY} stroke="rgba(255,255,255,0.8)" strokeWidth={2.6} />
+				<line x1={398} y1={tipY - 195} x2={360} y2={tipY} stroke="rgba(255,255,255,0.8)" strokeWidth={2.6} />
+				{darkBall > 0 && <circle cx={360} cy={ballY} r={ballR} fill="url(#inkBallG)" opacity={darkBall} />}
+				{pearlP > 0 && <circle cx={360} cy={pearlY} r={ballR} fill="url(#pearlG)" opacity={pearlP} />}
 			</svg>
+			</div>
 		</div>
 	);
 };
@@ -578,21 +631,22 @@ export const S4: React.FC<{f: number}> = ({f}) => {
 // S5 484–538：Everything + Changes（球面下方，f522-530 退场）
 export const S5: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s5[0] || f >= SC.s5[1]) return null;
-	const topA = ramp(f, 486, 494);
-	const bigA = ramp(f, 484, 496);
-	const out = 1 - ramp(f, 529, 537);
+	const topA = ramp(f, 494, 502);
+	const bigA = ramp(f, 492, 506);
+	const whipT = ramp(f, 528, 531);
+	const out = 1 - ramp(f, 531, 533.5);
 	return (
-		<div style={{...A(), inset: 0, opacity: out}}>
+		<div style={{...A(), inset: 0, opacity: out, transform: `translateY(${-100 * whipT * whipT}px) rotate(${-6 * whipT}deg)`, transformOrigin: '360px 900px', filter: `blur(${6 * whipT}px)`}}>
 			<div
 				style={{
 					...A(),
 					left: 0,
-					top: 985,
+					top: 992,
 					width: W,
 					textAlign: 'center',
 					fontFamily: SANS,
-					fontWeight: 600,
-					fontSize: 30,
+					fontWeight: 700,
+					fontSize: 38,
 					color: '#F6F9FF',
 					opacity: 0.92 * topA,
 				}}
@@ -603,12 +657,12 @@ export const S5: React.FC<{f: number}> = ({f}) => {
 				style={{
 					...A(),
 					left: 0,
-					top: 1020,
+					top: 1036,
 					width: W,
 					textAlign: 'center',
 					fontFamily: SANS,
-					fontWeight: 800,
-					fontSize: 104,
+					fontWeight: 900,
+					fontSize: 122,
 					letterSpacing: -2,
 					color: '#F6F9FF',
 					opacity: bigA,
@@ -755,7 +809,7 @@ export const S7: React.FC<{f: number}> = ({f}) => {
 						width: 310,
 						height: 380,
 						borderRadius: '155px 155px 0 0',
-						background: 'linear-gradient(190deg, rgba(88,120,205,0.85) 0%, rgba(52,80,160,0.6) 22%, rgba(20,32,70,0.35) 55%, rgba(0,0,0,0) 88%)',
+						background: 'linear-gradient(190deg, rgba(88,120,205,0.5) 0%, rgba(52,80,160,0.32) 22%, rgba(20,32,70,0.2) 55%, rgba(0,0,0,0) 88%)',
 					}}
 				/>
 				{/* 玻璃头 */}
@@ -768,9 +822,9 @@ export const S7: React.FC<{f: number}> = ({f}) => {
 						height: 114,
 						borderRadius: '50%',
 						overflow: 'hidden',
-						border: '1.5px solid rgba(190,215,245,0.6)',
+						border: '1.5px solid rgba(190,215,245,0.35)',
 						background: 'radial-gradient(circle at 42% 30%, rgba(6,10,22,0.95) 0%, rgba(10,18,40,0.82) 52%, rgba(38,66,135,0.55) 84%, rgba(96,148,226,0.65) 97%)',
-						boxShadow: '0 16px 36px rgba(90,140,230,0.35)',
+						boxShadow: '0 16px 36px rgba(90,140,230,0.18)',
 					}}
 				>
 					<div
@@ -786,8 +840,8 @@ export const S7: React.FC<{f: number}> = ({f}) => {
 							inset: -6,
 							borderRadius: '50%',
 							border: '4px solid rgba(0,0,0,0)',
-							borderBottomColor: 'rgba(185,215,252,0.95)',
-							borderLeftColor: 'rgba(160,195,245,0.6)',
+							borderBottomColor: 'rgba(185,215,252,0.6)',
+							borderLeftColor: 'rgba(160,195,245,0.35)',
 							filter: 'blur(3px)',
 							transform: 'rotate(24deg)',
 						}}
@@ -800,19 +854,19 @@ export const S7: React.FC<{f: number}> = ({f}) => {
 
 // S8 701–762：玻璃面板 + 任务行按实测屏幕坐标独立排布（各行 -8°）
 const ROWS = [
-	{boxX: 110, boxY: 578, bs: 68, tx: 245, ts: 62, blur: 1.5},
-	{boxX: 62, boxY: 685, bs: 66, tx: 222, ts: 66, blur: 2.5},
-	{boxX: 0, boxY: 795, bs: 88, tx: 195, ts: 88, blur: 4.5},
-	{boxX: 78, boxY: 952, bs: 85, tx: 175, ts: 105, blur: 6.5},
-	{boxX: 30, boxY: 1420, bs: 100, tx: 160, ts: 135, blur: 9},
+	{tx: 240, cy: 559, ts: 58, blur: 1.2},
+	{tx: 225, cy: 647, ts: 82, blur: 2.2},
+	{tx: 175, cy: 782, ts: 104, blur: 4.5},
+	{tx: 140, cy: 995, ts: 132, blur: 8},
+	{tx: 60, cy: 1262, ts: 165, blur: 12},
 ];
 
 export const S8: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s8[0] || f >= SC.s8[1]) return null;
-	const enter = easeOut(ramp(f, 700, 726));
+	const enter = easeInOut(ramp(f, 702, 712));
 	const exit = ramp(f, 748, 764);
-	const checked = (i: number) => (i === 0 || i === 1 ? 1 : i === 2 ? ramp(f, 734, 744) : 0);
-	const drift = easeInOut(ramp(f, 704, 758));
+	const checked = (i: number) => (i === 0 ? ramp(f, 702, 708) : i === 1 ? ramp(f, 710, 716) : i === 2 ? ramp(f, 716, 724) : i === 3 ? ramp(f, 740, 748) : 0);
+	const zoomK = easeInOut(ramp(f, 704, 758));
 	return (
 		<div
 			style={{
@@ -820,59 +874,58 @@ export const S8: React.FC<{f: number}> = ({f}) => {
 				inset: 0,
 				opacity: 1 - exit,
 				filter: `blur(${6 * exit}px)`,
-				transform: `translate(${400 * (1 - enter) - 10 * drift}px, ${200 * (1 - enter) - 70 * drift}px) scale(${1 + 0.04 * drift})`,
-				transformOrigin: '360px 640px',
+				transform: `scale(${1 + 0.07 * zoomK})`,
+				transformOrigin: '360px 450px',
 			}}
 		>
 			{/* 不透明浅蓝底（防止下层黑场透过玻璃面板显灰） */}
 			<div style={{...A(), inset: 0, background: 'linear-gradient(165deg, #DCE8FA 0%, #BDD0EE 55%, #A3BAE2 100%)'}} />
-			{/* 玻璃面板 */}
+			{/* 玻璃面板（顶边沿 28° 斜线，下方为面板区） */}
 			<div
 				style={{
 					...A(),
-					left: -180,
-					top: 470,
-					width: 1100,
-					height: 1000,
+					inset: 0,
 					background: 'linear-gradient(160deg, rgba(214,230,250,0.55) 0%, rgba(160,190,235,0.30) 60%, rgba(130,165,225,0.40) 100%)',
-					borderRadius: 30,
-					transform: 'rotate(-12deg)',
-					boxShadow: '0 40px 80px rgba(20,40,90,0.35)',
+					clipPath: 'polygon(0px 631px, 720px 472px, 720px 1280px, 0px 1280px)',
 				}}
 			/>
+			<div style={{...A(), left: 0, top: 631, width: 800, height: 3.5, background: 'rgba(255,255,255,0.8)', transform: 'rotate(-12.4deg)', transformOrigin: '0 0'}} />
 			{/* 任务行 */}
 			{ROWS.map((r, i) => {
 				const chk = checked(i);
+				const bs = r.ts * 0.72;
 				return (
 					<div
 						key={CONTENT.tasks[i]}
 						style={{
 							...A(),
-							left: r.boxX,
-							top: r.boxY - r.bs / 2 - 8,
+							left: r.tx - bs - 34,
+							top: r.cy - r.ts / 2,
 							display: 'flex',
 							alignItems: 'center',
-							transform: 'rotate(-8deg)',
-							filter: `blur(${r.blur + 22 * (1 - enter)}px)`,
+							transform: 'rotate(-3.5deg)',
+							transformOrigin: '0 50%',
+							filter: `blur(${r.blur + 10 * (1 - enter)}px)`,
 						}}
 					>
 						<div
 							style={{
-								width: r.bs,
-								height: r.bs,
-								borderRadius: 14,
-								border: '3.5px solid rgba(255,255,255,0.9)',
+								width: bs,
+								height: bs,
+								borderRadius: bs * 0.18,
+								border: `${Math.max(2.5, bs * 0.05)}px solid rgba(255,255,255,0.75)`,
+								background: 'rgba(255,255,255,0.16)',
 								position: 'relative',
 								flexShrink: 0,
 							}}
 						>
 							{chk > 0 && (
-								<svg viewBox="0 0 100 100" style={{...A(), inset: 0, width: '100%', height: '100%'}}>
+								<svg viewBox="0 0 100 100" style={{...A(), left: '-42%', top: '-38%', width: '184%', height: '176%'}}>
 									<path
-										d="M 20 55 L 42 78 L 82 24"
+										d="M 16 52 L 42 82 L 90 10"
 										fill="none"
-										stroke="rgba(255,255,255,0.95)"
-										strokeWidth={11}
+										stroke="#1B2E5A"
+										strokeWidth={13}
 										strokeLinecap="round"
 										strokeLinejoin="round"
 										pathLength={1}
@@ -880,7 +933,7 @@ export const S8: React.FC<{f: number}> = ({f}) => {
 										strokeDashoffset={1 - chk}
 									/>
 									<path
-										d="M 20 55 L 42 78 L 82 24"
+										d="M 16 52 L 42 82 L 90 10"
 										fill="none"
 										stroke={C.checkBlue}
 										strokeWidth={7}
@@ -897,7 +950,10 @@ export const S8: React.FC<{f: number}> = ({f}) => {
 							style={{
 								fontFamily: SANS,
 								fontWeight: 800,
-								fontSize: r.ts, marginLeft: r.tx - r.boxX - r.bs,
+								fontSize: r.ts,
+								marginLeft: 34,
+									transform: 'skewX(-10deg)',
+								lineHeight: 1,
 								color: 'rgba(255,255,255,0.95)',
 								textShadow: '0 2px 10px rgba(30,55,120,0.3)',
 								whiteSpace: 'nowrap',
@@ -912,23 +968,25 @@ export const S8: React.FC<{f: number}> = ({f}) => {
 	);
 };
 
-// S9 746–794：1 YEAR（Impact 255px 钢蓝，文字先入并从 1.08 缓退）+ 玻璃地板(915) + 拱罩 + 笔记本 + 小球（晚 10 帧入场）
+// S9 746–794：1 YEAR（实测 bbox 49–662 / 619–817）+ 地板(915) + 软拱罩 + 玻璃台(330/510@700–890) + 小球(318,707)
 export const S9: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s9[0] || f >= SC.s9[1]) return null;
 	const zoom = 1 + 0.08 * (1 - easeInOut(ramp(f, 750, 770)));
-	const textA = ramp(f, 744, 755) * (1 - ramp(f, 786, 796));
-	const sceneA = ramp(f, 754, 768) * (1 - ramp(f, 786, 796));
+	const textA = ramp(f, 748, 758) * (1 - ramp(f, 787, 790));
+	const sceneA = ramp(f, 754, 768) * (1 - ramp(f, 787, 790));
+	const textExit = 300 * ramp(f, 787, 790);
 	return (
 		<div style={{...A(), inset: 0, transform: `scale(${zoom})`, transformOrigin: '360px 640px'}}>
 			<div
 				style={{
 					...A(),
-					left: 55,
-					top: 590,
+					left: 47,
+					top: 596,
+					transform: `translateX(${-textExit}px)`,
 					fontFamily: IMPACT,
 					fontWeight: 400,
-					fontSize: 255,
-					letterSpacing: -6,
+					fontSize: 250,
+					letterSpacing: -1,
 					color: C.yearInk,
 					lineHeight: 1,
 					whiteSpace: 'nowrap',
@@ -938,51 +996,55 @@ export const S9: React.FC<{f: number}> = ({f}) => {
 				{CONTENT.yearText}
 			</div>
 			<div style={{...A(), inset: 0, opacity: sceneA}}>
-			{/* 地板 */}
+			{/* 地板（地平线实测 915） */}
 			<div style={{...A(), left: 0, top: 915, width: W, height: 365, background: 'linear-gradient(180deg, rgba(240,247,253,0.75), rgba(185,208,240,0.45))'}}>
 				<div style={{...A(), left: 0, top: 0, width: W, height: 3, background: 'rgba(255,255,255,0.9)'}} />
 			</div>
-			{/* 拱罩 */}
+			{/* 拱罩：软光无描边 */}
 			<div
 				style={{
 					...A(),
-					left: 240,
-					top: 778,
-					width: 250,
-					height: 137,
-					borderRadius: '125px 125px 0 0',
-					background: 'rgba(228,240,252,0.42)',
-					border: '1px solid rgba(255,255,255,0.5)',
+					left: 258,
+					top: 726,
+					width: 300,
+					height: 190,
+					borderRadius: '150px 150px 0 0',
+					background: 'radial-gradient(120% 100% at 50% 100%, rgba(255,255,255,0.55) 0%, rgba(232,242,253,0.26) 48%, rgba(220,234,250,0) 82%)',
+					filter: 'blur(7px)',
 				}}
 			/>
-			{/* 笔记本 */}
-			<div style={{...A(), left: 413, top: 670, width: 65, height: 75, borderRadius: 5, background: 'rgba(255,255,255,0.9)', transform: 'rotate(3deg)'}} />
+			{/* 玻璃台：两道竖向亮缝 x=330 / x=510，底边 890 */}
 			<div
 				style={{
 					...A(),
-					left: 368,
-					top: 748,
-					width: 150,
-					height: 167,
-					borderRadius: 4,
-					background: 'linear-gradient(180deg, rgba(255,255,255,0.55), rgba(200,220,245,0.25))',
-					transform: 'skewX(-10deg)',
-				}}
-			/>
-			{/* 小球（两眼点） */}
-			<div
-				style={{
-					...A(),
-					left: 295,
-					top: 690,
-					width: 50,
-					height: 50,
-					borderRadius: '50%',
-					background: 'radial-gradient(circle at 40% 28%, #8FAECF, #5B7FA8 55%, #40618F)',
+					left: 330,
+					top: 700,
+					width: 180,
+					height: 190,
+					background: 'linear-gradient(180deg, rgba(255,255,255,0.42) 0%, rgba(206,224,247,0.18) 55%, rgba(188,210,240,0.30) 100%)',
+					transform: 'skewX(-6deg)',
 				}}
 			>
-				<div style={{...A(), left: 14, top: 21, width: 7, height: 7, borderRadius: '50%', background: '#16294F'}} />
-				<div style={{...A(), left: 29, top: 20, width: 7, height: 7, borderRadius: '50%', background: '#16294F'}} />
+				<div style={{...A(), left: 0, top: 0, width: 2, height: '100%', background: 'rgba(255,255,255,0.75)'}} />
+				<div style={{...A(), left: 178, top: 0, width: 2, height: '100%', background: 'rgba(255,255,255,0.6)'}} />
+				<div style={{...A(), left: 0, top: 0, width: '100%', height: 2, background: 'rgba(255,255,255,0.5)'}} />
+			</div>
+			{/* 白色卡片（实测 400–478 / 658–730） */}
+			<div style={{...A(), left: 403, top: 672, width: 62, height: 56, borderRadius: 4, background: 'rgba(255,255,255,0.92)', transform: 'rotate(7deg)'}} />
+			{/* 小球（实测圆心 318,707，清透玻璃球） */}
+			<div
+				style={{
+					...A(),
+					left: 298,
+					top: 687,
+					width: 40,
+					height: 40,
+					borderRadius: '50%',
+					background: 'radial-gradient(circle at 38% 26%, #A8CBE8 0%, #7BA7D0 38%, #4E7CAF 76%, #3C6698 100%)',
+					boxShadow: '0 0 10px 2px rgba(210,232,250,0.55)',
+				}}
+			>
+				<div style={{...A(), left: 11, top: 8, width: 9, height: 8, borderRadius: '50%', background: 'rgba(240,250,255,0.9)', filter: 'blur(0.5px)'}} />
 			</div>
 			</div>
 		</div>
@@ -992,8 +1054,8 @@ export const S9: React.FC<{f: number}> = ({f}) => {
 // S10 790–890：居中小字四句（39px，中心 360,650）
 export const S10: React.FC<{f: number}> = ({f}) => {
 	if (f < SC.s10[0] || f >= SC.s10[1]) return null;
-	const starts = [790, 817, 831, 851];
-	const outs = [815, 829, 849, 884];
+	const starts = [789, 808, 816, 828, 850];
+	const outs = [808, 814, 826, 844, 880];
 	return (
 		<>
 			{CONTENT.beatLines.map((t, i) => {
@@ -1014,8 +1076,9 @@ export const S10: React.FC<{f: number}> = ({f}) => {
 							fontWeight: 700,
 							fontSize: 35,
 							color: C.navy,
+							transform: `translateX(${i === 0 ? 80 * (1 - easeOut(ramp(f, 786, 792))) : 0}px) translateY(${i === 0 ? 24 * (1 - easeOut(ramp(f, 789, 795))) : 0}px)`,
 							opacity: alpha,
-							filter: `blur(${6 * (1 - ramp(f, s, s + 4)) + 4 * ramp(f, o, o + 6)}px)`,
+							filter: `blur(${10 * (1 - ramp(f, s, s + 5)) + 8 * ramp(f, o, o + 7)}px)`,
 						}}
 					>
 						{t}
@@ -1040,30 +1103,30 @@ export const S11: React.FC<{f: number}> = ({f}) => {
 				<div
 					style={{
 						...A(),
-						left: 435,
-						top: 645,
-						width: 230,
-						height: 315,
-						borderRadius: '115px 115px 0 0',
-						background: 'linear-gradient(180deg, rgba(200,222,246,0.85) 0%, rgba(170,205,242,0.45) 60%, rgba(170,205,242,0) 94%)',
+						left: 440,
+						top: 672,
+						width: 300,
+						height: 220,
+						borderRadius: '150px 150px 0 0',
+						background: 'linear-gradient(180deg, rgba(200,222,246,0.55) 0%, rgba(170,205,242,0.30) 60%, rgba(170,205,242,0) 94%)',
 						filter: 'blur(1.5px)',
 					}}
 				/>
 				<div
 					style={{
 						...A(),
-						left: 514,
-						top: 567,
-						width: 78,
-						height: 78,
+						left: 505,
+						top: 580,
+						width: 100,
+						height: 100,
 						borderRadius: '50%',
 						border: '2px solid rgba(255,255,255,0.85)',
 						background: 'radial-gradient(circle at 42% 32%, #DCE9F8 0%, #AEC3DE 40%, #7C9CC0 78%, #6C8CB4 100%)',
 						boxShadow: '0 0 26px 10px rgba(235,246,255,0.9), 0 0 60px 24px rgba(220,238,255,0.45)',
 					}}
 				>
-					<div style={{...A(), left: 27, top: 36, width: 5, height: 5, borderRadius: '50%', background: '#223A5E'}} />
-					<div style={{...A(), left: 42, top: 38, width: 5, height: 5, borderRadius: '50%', background: '#223A5E'}} />
+					<div style={{...A(), left: 38, top: 42, width: 6, height: 6, borderRadius: '50%', background: '#223A5E'}} />
+					<div style={{...A(), left: 55, top: 44, width: 6, height: 6, borderRadius: '50%', background: '#223A5E'}} />
 				</div>
 				<svg viewBox="0 0 720 1280" style={A()}>
 					<path d="M 452 812 Q 495 793 548 806 L 512 822 Z" fill="#F4F9FF" />
@@ -1074,16 +1137,17 @@ export const S11: React.FC<{f: number}> = ({f}) => {
 			<div
 				style={{
 					...A(),
-					left: 45 - 50 * (1 - shareP),
-					top: 415,
+					left: 46 - 50 * (1 - shareP),
+					top: 422,
 					fontFamily: SANS,
 					fontWeight: 800,
-					fontSize: 210,
+					fontSize: 242,
 					letterSpacing: -24,
 					color: C.shareInk,
 					lineHeight: 1,
 					whiteSpace: 'nowrap',
 					opacity: shareP,
+					transform: `rotate(${-8 * (1 - shareP)}deg) translateY(${-36 * (1 - shareP)}px) scaleX(0.886)`, transformOrigin: 'left top',
 				}}
 			>
 				{CONTENT.shareTop}
@@ -1091,15 +1155,17 @@ export const S11: React.FC<{f: number}> = ({f}) => {
 			<div
 				style={{
 					...A(),
-					left: 58,
-					top: 634,
+					left: 59,
+					top: 641,
 					fontFamily: SERIF,
 					fontStyle: 'italic',
 					fontWeight: 700,
-					fontSize: 58,
-					color: C.shareInk,
+					fontSize: 66,
+					color: C.yearInk,
 					opacity: subA,
 					whiteSpace: 'nowrap',
+					transform: 'scaleX(0.89)',
+					transformOrigin: 'left top',
 				}}
 			>
 				{CONTENT.shareSub}
