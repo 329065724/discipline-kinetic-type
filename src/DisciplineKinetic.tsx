@@ -1,37 +1,146 @@
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import {FontGate} from './fonts';
-import {ramp} from './theme';
-import {Background, S1, S2, S3, S4, S5, S6, S7, S8, S9, S10, S11, WipeIn} from './Scenes';
+import {Background, S1, S2, S3, SlatWipe} from './Scenes';
+import {S4, S5, S6, S7, S8, S9, S10, S11} from './ScenesB';
 
-// Discipline · 自律与时间：全片纯帧函数，无 CSS 动画/定时器
+// Discipline · 自律与时间（v30.4）：全片纯帧函数，无 CSS 动画/定时器
+// 转场统一为「斜纹带擦除」SlatWipe（dKeys/法线/色带逐帧实测；n 指向被揭示的一侧）；S9 先画、S8 在上层渐隐
 const Timeline: React.FC = () => {
 	const f = useCurrentFrame();
 	return (
-		<AbsoluteFill style={{backgroundColor: '#6889E6', overflow: 'hidden'}}>
+		<AbsoluteFill style={{backgroundColor: '#6C8BE7', overflow: 'hidden'}}>
 			<Background f={f} />
-			{/* 中后段背景饱和度渐增（S7 之后底色更蓝更实） */}
-			<div
-				style={{
-					position: 'absolute',
-					inset: 0,
-					background: 'linear-gradient(180deg, rgba(120,155,225,0.08) 0%, rgba(76,116,204,0.24) 100%)',
-					opacity: ramp(f, 690, 724),
-				}}
-			/>
 			<S1 f={f} />
 			<S2 f={f} />
 			<S3 f={f} />
-			<S4 f={f} />
-			<S5 f={f} />
-			<S6 f={f} />
-			<WipeIn f={f} start={628}>
+
+			{/* S3 → S4：右下→左上斜条带擦入（f364–373；7 条深色带 0.94→0.16） */}
+			<SlatWipe
+				f={f}
+				start={364}
+				n={[0.578, 0.816]}
+				dKeys={[
+					[364, 1650],
+					[365, 1470],
+					[366, 1280],
+					[367, 1080],
+					[368, 900],
+					[369, 810],
+					[370, 740],
+					[371, 480],
+					[372, 240],
+					[373, -20],
+				]}
+				bandW={27}
+				bands={[
+					{rgb: [4, 10, 34], a: 0.94},
+					{rgb: [4, 10, 34], a: 0.81},
+					{rgb: [4, 10, 34], a: 0.69},
+					{rgb: [4, 10, 34], a: 0.6},
+					{rgb: [4, 10, 34], a: 0.48},
+					{rgb: [4, 10, 34], a: 0.32},
+					{rgb: [4, 10, 34], a: 0.16},
+				]}
+			>
+				{f <= 542 && (
+					<>
+						<S4 f={f} />
+						<S5 f={f} />
+					</>
+				)}
+			</SlatWipe>
+
+			{/* S5 → S6：右下→左上斜条带擦入（f526–535；5 条亮蓝带 0.78→0.20） */}
+			<SlatWipe
+				f={f}
+				start={526}
+				n={[0.541, 0.841]}
+				dKeys={[
+					[526, 1320],
+					[527, 1260],
+					[528, 1208],
+					[529, 1205],
+					[530, 1199],
+					[531, 1015],
+					[532, 820],
+					[533, 560],
+					[534, 260],
+					[535, -20],
+				]}
+				bandW={26}
+				bands={[
+					{rgb: [140, 165, 255], a: 0.78},
+					{rgb: [140, 165, 255], a: 0.65},
+					{rgb: [140, 165, 255], a: 0.5},
+					{rgb: [140, 165, 255], a: 0.35},
+					{rgb: [140, 165, 255], a: 0.2},
+				]}
+			>
+				{f <= 640 && <S6 f={f} />}
+			</SlatWipe>
+
+			{/* S6 → S7：黑场自右下斜纹擦入（f629–637；5 条暗带 0.83→0.10，压向黑） */}
+			<SlatWipe
+				f={f}
+				start={629}
+				n={[0.578, 0.816]}
+				dKeys={[
+					[629, 1560],
+					[630, 1305],
+					[631, 1074],
+					[632, 800],
+					[633, 505],
+					[634, 415],
+					[635, 300],
+					[636, 90],
+					[637, -20],
+				]}
+				bandW={31}
+				bands={[
+					{rgb: [4, 8, 20], a: 0.83},
+					{rgb: [4, 8, 20], a: 0.66},
+					{rgb: [4, 8, 20], a: 0.48},
+					{rgb: [4, 8, 20], a: 0.29},
+					{rgb: [4, 8, 20], a: 0.1},
+				]}
+			>
 				<S7 f={f} />
-			</WipeIn>
-			<WipeIn f={f} start={701} dur={9}>
-				<S8 f={f} />
-			</WipeIn>
+			</SlatWipe>
+
+			{/* S9 先画：f748 起浮入，S8 在其上层渐隐（参考 f752 叠影） */}
 			<S9 f={f} />
+
+			{/* S7 → S8：亮色条带擦入任务清单（f700–709；6 条亮带 0.82→0.17） */}
+			<SlatWipe
+				f={f}
+				start={700}
+				n={[0.578, 0.816]}
+				dKeys={[
+					[700, 1500],
+					[701, 1450],
+					[702, 1213],
+					[703, 1066],
+					[704, 781],
+					[705, 490],
+					[706, 247],
+					[707, 100],
+					[708, 20],
+					[709, -20],
+				]}
+				bandW={34}
+				bands={[
+					{rgb: [160, 185, 248], a: 0.82},
+					{rgb: [160, 185, 248], a: 0.7},
+					{rgb: [160, 185, 248], a: 0.56},
+					{rgb: [160, 185, 248], a: 0.46},
+					{rgb: [160, 185, 248], a: 0.3},
+					{rgb: [160, 185, 248], a: 0.17},
+				]}
+			>
+				{f <= 757 && <S8 f={f} />}
+			</SlatWipe>
+
 			<S10 f={f} />
 			<S11 f={f} />
 		</AbsoluteFill>

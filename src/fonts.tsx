@@ -5,6 +5,7 @@ type Face = {family: string; file: string; weight: string};
 
 const FACES: Face[] = [
 	{family: 'Inter', file: 'fonts/inter-latin-400-normal.woff2', weight: '400'},
+	{family: 'Inter', file: 'fonts/inter-latin-500-normal.woff2', weight: '500'},
 	{family: 'Inter', file: 'fonts/inter-latin-600-normal.woff2', weight: '600'},
 	{family: 'Inter', file: 'fonts/inter-latin-700-normal.woff2', weight: '700'},
 	{family: 'Inter', file: 'fonts/inter-latin-800-normal.woff2', weight: '800'},
